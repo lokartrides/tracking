@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lo-Kart - GPS HIGH ACCURACY FIXED</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-defaulticon-compatibility@0.1.1/dist/leaflet-defaulticon-compatibility.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb; --secondary: #f59e0b; --success: #10b981; --danger: #ef4444;
+            --warning: #f59e0b; --dark: #1f2937; --light: #f8fafc;
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass: rgba(255, 255, 255, 0.95); --nav-yellow: #FFD700; --nav-text: #000000;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; margin: 0; color: var(--dark); 
+               background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+               min-height: 100vh; overflow-x: hidden; }
+        .header { background: var(--gradient); color: white; padding: 1.5rem; 
+                  text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .logo { font-size: 2.5em; font-weight: 800; letter-spacing: -2px; margin: 0; 
+                text-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+        .logo .dash { color: #fbbf24; }
+        .nav { margin-top: 1rem; display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap; }
+        .nav-btn { background: var(--nav-yellow); color: var(--nav-text) !important; 
+                    padding: 0.75rem 1.5rem; border: none; border-radius: 50px; cursor: pointer; 
+                    font-weight: 600; font-size: 0.95rem; transition: all 0.3s ease; 
+                    display: inline-flex; align-items: center; gap: 0.5rem; 
+                    box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4); }
+        .nav-btn:hover, .nav-btn.active { background: #FFA500; transform: translateY(-2px); 
+                                         box-shadow: 0 8px 25px rgba(255, 215, 0, 0.6); }
+        .container { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+        .section { background: var(--glass); padding: 2rem; border-radius: 24px; 
+                   border: 1px solid rgba(255,255,255,0.2); margin-bottom: 2rem; 
+                   backdrop-filter: blur(20px); box-shadow: 0 20px 60px rgba(0,0,0,0.1); }
+        .section h3 { color: var(--primary); font-size: 1.5rem; margin: 0 0 1.5rem 0; 
+                      display: flex; align-items: center; gap: 0.75rem; }
+        .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+        .form-group label { font-weight: 600; margin-bottom: 0.5rem; color: var(--dark); 
+                            display: flex; align-items: center; gap: 0.5rem; }
+        .form-group label .required { color: var(--danger); }
+        input[type="text"], input[type="number"], input[type="datetime-local"] { 
+            padding: 1rem 1.25rem; border: 2px solid #e2e8f0; border-radius: 16px; 
+            font-size: 1rem; font-family: inherit; transition: all 0.3s ease; 
+            background: white; width: 100%; -moz-appearance: textfield; }
+        input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { 
+            -webkit-appearance: none; margin: 0; }
+        input:focus { outline: none; border-color: var(--primary); 
+                      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+        .btn { background: var(--gradient); color: white; padding: 1rem 2rem; border: none; 
+               border-radius: 16px; cursor: pointer; font-weight: 600; font-size: 1rem; 
+               transition: all 0.3s ease; display: flex; align-items: center; gap: 0.75rem; 
+               justify-content: center; box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4); width: 100%; }
+        .btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); 
+                       box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4); }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); 
+                      box-shadow: 0 10px 30px rgba(239, 68, 68, 0.4); }
+        #map { height: 500px; width: 100%; border-radius: 20px; border: 3px solid var(--primary); 
+               box-shadow: 0 15px 50px rgba(0,0,0,0.2); margin-top: 1rem; }
+        .status { padding: 1.5rem; border-radius: 16px; margin: 1rem 0; font-weight: 500; 
+                  display: flex; align-items: center; gap: 0.75rem; white-space: pre-line; }
+        .status.success { background: rgba(16, 185, 129, 0.1); color: var(--success); 
+                          border: 2px solid rgba(16, 185, 129, 0.3); }
+        .status.error { background: rgba(239, 68, 68, 0.1); color: var(--danger); 
+                        border: 2px solid rgba(239, 68, 68, 0.3); }
+        .status.warning { background: rgba(245, 158, 11, 0.1); color: var(--warning); 
+                          border: 2px solid rgba(245, 158, 11, 0.3); }
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+        .result-card { background: linear-gradient(135deg, #fff, #f8fafc); padding: 1.5rem; 
+                       border-radius: 20px; border: 2px solid rgba(37, 99, 235, 0.1); 
+                       text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .result-card strong { font-size: 2rem; color: var(--primary); display: block; }
+        .page { display: none; } .page.active { display: block; }
+        .loading { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,.3); 
+                   border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .fab { position: fixed; bottom: 30px; right: 30px; width: 70px; height: 70px; border-radius: 50%; 
+               background: var(--gradient); border: none; color: white; font-size: 1.5rem; 
+               box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5); cursor: pointer; z-index: 1000; }
+        @media (max-width: 768px) { .container { padding: 1rem; } .logo { font-size: 2em; } #map { height: 350px; } .row { grid-template-columns: 1fr; } }
+        .success-message { background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 3rem; border-radius: 24px; margin: 2rem 0; text-align: center; }
+        .rate-display { background: rgba(37, 99, 235, 0.1); border: 2px solid var(--primary); padding: 1rem; border-radius: 12px; text-align: center; margin: 1rem 0; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 class="logo">Lo<span class="dash">-</span>Kart</h1>
+        <nav class="nav">
+            <button class="nav-btn active" onclick="showPage('homePage', this)" id="nav-home">
+                <i class="fas fa-home"></i> Home
+            </button>
+            <button class="nav-btn" onclick="showPage('customPage', this)" id="nav-custom">
+                <i class="fas fa-edit"></i> Custom
+            </button>
+            <button class="nav-btn" onclick="showPage('settingsPage', this)" id="nav-settings">
+                <i class="fas fa-cog"></i> Settings
+            </button>
+            <button class="nav-btn" onclick="showPage('summaryPage', this)" id="nav-summary">
+                <i class="fas fa-table"></i> Summary
+            </button>
+        </nav>
+    </header>
+
+    <div class="container">
+        <!-- HOME PAGE -->
+        <div id="homePage" class="page active">
+            <div class="section">
+                <h3><i class="fas fa-map-marker-alt"></i> GPS Ride Tracker</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+                    <button class="btn" onclick="getCurrentLocation()" id="gps-btn">
+                        <i class="fas fa-location-arrow"></i> Get GPS Location
+                    </button>
+                    <button class="btn" onclick="startLiveTracking()" id="track-btn" disabled>
+                        <i class="fas fa-play"></i> Start Live Tracking
+                    </button>
+                    <button class="btn" onclick="stopLiveTracking()" id="stop-btn" disabled>
+                        <i class="fas fa-stop"></i> Stop & Calculate
+                    </button>
+                    <button class="btn btn-danger" onclick="resetAll()">
+                        <i class="fas fa-redo"></i> Reset Everything
+                    </button>
+                </div>
+                <div id="status" class="status warning">
+                    <i class="fas fa-info-circle"></i> Click "Get GPS Location" to start
+                </div>
+                <div class="rate-display">
+                    <strong>Current Rate:</strong> <span id="live-rate">₹20/km</span>
+                    <span id="time-display" style="float:right; font-size:0.9rem;"></span>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h3><i class="fas fa-map"></i> Live Tracking Map</h3>
+                <div id="map"></div>
+            </div>
+            
+            <div class="section">
+                <h3><i class="fas fa-calculator"></i> Results</h3>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <strong id="distance">0.00 km</strong>
+                        <div>Distance Travelled</div>
+                    </div>
+                    <div class="result-card">
+                        <strong id="live-rate-display">₹20/km</strong>
+                        <div>Current Rate</div>
+                    </div>
+                    <div class="result-card">
+                        <strong id="total">₹0</strong>
+                        <div>Total Charge</div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <button class="btn" onclick="saveRegularRide()" id="save-btn" disabled>
+                        <i class="fas fa-save"></i> Save Ride
+                    </button>
+                    <button class="btn btn-success" onclick="saveAndReset()">
+                        <i class="fas fa-check"></i> Save & Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CUSTOM PAGE -->
+        <div id="customPage" class="page">
+            <div class="section">
+                <h3><i class="fas fa-pen-fancy"></i> Custom Ride</h3>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Date & Time <span class="required">*</span></label>
+                        <input id="custom-date" type="datetime-local" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Distance (KM) <span class="required">*</span></label>
+                        <input id="custom-dist" type="number" step="0.1" min="0.1" placeholder="12.5">
+                    </div>
+                    <div class="form-group">
+                        <label>Rate (₹/km) <span class="required">*</span></label>
+                        <input id="custom-rate" type="number" step="0.1" min="0" placeholder="20">
+                    </div>
+                </div>
+                <button class="btn btn-success" onclick="saveCustomRide()" id="custom-save-btn" disabled>
+                    <i class="fas fa-plus"></i> Save Custom Ride
+                </button>
+                <div id="custom-status" style="margin-top:1rem;"></div>
+            </div>
+        </div>
+
+        <!-- SETTINGS PAGE -->
+        <div id="settingsPage" class="page">
+            <div class="section">
+                <h3><i class="fas fa-cog"></i> Rate Settings</h3>
+                <p style="background: rgba(37,99,235,0.1); border: 2px solid var(--primary); padding:1rem; border-radius:12px; margin-bottom:1.5rem;">
+                    <strong>🕐 Day: 06:00-22:00 | 🌙 Night: 22:00-06:00</strong>
+                </p>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Day Rate (₹/km)</label>
+                        <input id="day-rate" type="number" step="0.1" min="0" value="20">
+                    </div>
+                    <div class="form-group">
+                        <label>Night Rate (₹/km)</label>
+                        <input id="night-rate" type="number" step="0.1" min="0" value="25">
+                    </div>
+                </div>
+                <button class="btn" onclick="saveRates()" style="width: auto; margin: 0 auto; display: block;">
+                    <i class="fas fa-save"></i> Save Rates
+                </button>
+                <div id="settings-status" style="margin-top:1rem;"></div>
+                <div class="rate-display" style="margin-top:1rem;">
+                    <strong>Current:</strong> <span id="current-time"></span> | Rate: <span id="current-rate">₹20/km</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUMMARY PAGE -->
+        <div id="summaryPage" class="page">
+            <div class="section" style="text-align: center;">
+                <h3><i class="fas fa-table"></i> Ride Summary</h3>
+                <div class="success-message">
+                    <i class="fas fa-check-circle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                    <h2>✅ All Rides Saved!</h2>
+                    <p style="font-size: 1.1rem;">Automatically synced to your Google Sheet</p>
+                    <a href="https://docs.google.com/spreadsheets/d/1gCxUDzCmrW28l3XU9lEXkgkewOp_oDooWGMTYLlyp1c/edit?gid=0#gid=0" 
+                       target="_blank" class="btn btn-success" style="font-size: 1.2rem; padding: 1.5rem 3rem; display: inline-block; width: auto;">
+                        <i class="fas fa-table"></i> Open Your Google Sheet
+                    </a>
+                    <p style="margin-top: 1.5rem; opacity: 0.9;">
+                        <strong>Apps Script:</strong> https://script.google.com/macros/s/AKfycbw_8bxsQ-g-mdRPSlKkh6EDIi3BUmibIAHb2JMit14xSO9USDAPGLa_6nQ9x0pfinTz/exec
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="fab" onclick="showPage('homePage', document.getElementById('nav-home'))" title="Home">
+        <i class="fas fa-home"></i>
+    </button>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // ✅ CONFIG - YOUR EXACT SHEET URL
+        const STORAGE = {
+            RIDES: 'lo-kart-rides-v2',
+            DAY_RATE: 'lo-kart-day-v2',
+            NIGHT_RATE: 'lo-kart-night-v2'
+        };
+        const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw_8bxsQ-g-mdRPSlKkh6EDIi3BUmibIAHb2JMit14xSO9USDAPGLa_6nQ9x0pfinTz/exec';
+
+        // Global state
+        let map, currentPos = null, path = [], totalDistance = 0, watchId = null;
+        let isTracking = false, mapMarkers = [], pathPolyline = null;
+
+        // Initialize
+        window.addEventListener('load', () => {
+            initMap();
+            loadSettings();
+            initCustomPage();
+            updateLiveRate();
+            setInterval(updateLiveRate, 1000);
+        });
+
+        function getCurrentRate() {
+            const now = new Date();
+            const hour = now.getHours();
+            const dayRate = parseFloat(localStorage.getItem(STORAGE.DAY_RATE)) || 20;
+            const nightRate = parseFloat(localStorage.getItem(STORAGE.NIGHT_RATE)) || 25;
+            return (hour >= 6 && hour < 22) ? dayRate : nightRate;
+        }
+
+        function updateLiveRate() {
+            const rate = getCurrentRate();
+            const now = new Date();
+            
+            document.getElementById('live-rate').textContent = `₹${rate}/km`;
+            document.getElementById('live-rate-display').textContent = `₹${rate}/km`;
+            document.getElementById('time-display').textContent = now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+            document.getElementById('current-time').textContent = now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+            document.getElementById('current-rate').textContent = `₹${rate}/km`;
+            
+            if (totalDistance > 0) {
+                document.getElementById('total').textContent = `₹${Math.round(totalDistance * rate)}`;
+            }
+        }
+
+        // ✅ HIGH ACCURACY GPS - FULLY FIXED
+        function getCurrentLocation() {
+            const btn = document.getElementById('gps-btn');
+            
+            // Reset button immediately
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> GPS Permission...';
+            
+            updateStatus('🔄 Requesting GPS permission...', 'warning');
+            
+            if (!navigator.geolocation) {
+                updateStatus('❌ GPS not supported by browser', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-location-arrow"></i> GPS Not Supported';
+                return;
+            }
+
+            // HIGH ACCURACY OPTIONS
+            const geoOptions = {
+                enableHighAccuracy: true,
+                timeout: 20000,
+                maximumAge: 30000
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude, accuracy } = position.coords;
+                    currentPos = L.latLng(latitude, longitude);
+                    path = [currentPos];
+                    
+                    document.getElementById('track-btn').disabled = false;
+                    updateStatus(
+                        `✅ GPS LOCKED!\n📍 Lat: ${latitude.toFixed(6)}\n📍 Lng: ${longitude.toFixed(6)}\n📏 Accuracy: ${accuracy.toFixed(0)}m`,
+                        'success'
+                    );
+                    
+                    safeUpdateMap();
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fas fa-check-circle"></i> GPS: ${accuracy.toFixed(0)}m`;
+                },
+                (error) => {
+                    let errorMsg = 'GPS Error: ';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg += 'Permission denied. Enable location in browser settings.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg += 'Location unavailable. Try again.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg += 'GPS timeout. Using manual map click.';
+                            break;
+                        default:
+                            errorMsg += 'Unknown error. Click map manually.';
+                    }
+                    
+                    updateStatus(errorMsg, 'error');
+                    document.getElementById('track-btn').disabled = false; // Enable tracking anyway
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-location-arrow"></i> Get GPS';
+                },
+                geoOptions
+            );
+        }
+
+        function startLiveTracking() {
+            if (!currentPos) {
+                updateStatus('❌ Set GPS location first!', 'error');
+                return;
+            }
+
+            isTracking = true;
+            totalDistance = 0;
+            path = [currentPos];
+            
+            // Disable buttons
+            document.getElementById('gps-btn').disabled = true;
+            document.getElementById('track-btn').disabled = true;
+            document.getElementById('stop-btn').disabled = false;
+            
+            updateStatus('▶️ HIGH ACCURACY TRACKING STARTED!\n📡 Continuous GPS active...', 'success');
+            
+            // START CONTINUOUS HIGH ACCURACY TRACKING
+            const trackingOptions = {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 10000 // Update every 10s max
+            };
+            
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    if (!isTracking) return;
+                    
+                    const newPos = L.latLng(position.coords.latitude, position.coords.longitude);
+                    
+                    // Calculate distance if we have previous position
+                    if (path.length > 0) {
+                        const distance = currentPos.distanceTo(newPos) / 1000; // km
+                        totalDistance += distance;
+                    }
+                    
+                    currentPos = newPos;
+                    path.push(newPos);
+                    
+                    safeUpdateMap();
+                    updateStatus(
+                        `📍 LIVE: ${totalDistance.toFixed(2)}km | ${position.coords.accuracy.toFixed(0)}m`,
+                        'success'
+                    );
+                },
+                (error) => {
+                    updateStatus(`⚠️ Tracking error: ${error.message}`, 'warning');
+                },
+                trackingOptions
+            );
+        }
+
+        function stopLiveTracking() {
+            isTracking = false;
+            
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            
+            document.getElementById('gps-btn').disabled = false;
+            document.getElementById('track-btn').disabled = !currentPos;
+            document.getElementById('stop-btn').disabled = true;
+            document.getElementById('save-btn').disabled = totalDistance < 0.01;
+            
+            updateStatus(`⏹️ Tracking STOPPED!\n📏 Total: ${totalDistance.toFixed(2)} km`, 'success');
+        }
+
+        function initMap() {
+            map = L.map('map').setView([20.5937, 78.9629], 5);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            map.on('click', function(e) {
+                if (!currentPos) {
+                    currentPos = e.latlng;
+                    path = [currentPos];
+                    document.getElementById('track-btn').disabled = false;
+                    updateStatus(`📍 Manual position set!\nLat: ${e.latlng.lat.toFixed(6)}, Lng: ${e.latlng.lng.toFixed(6)}`, 'success');
+                    safeUpdateMap();
+                }
+            });
+        }
+
+        function safeUpdateMap() {
+            if (path.length === 0) return;
+            
+            // Clear layers
+            mapMarkers.forEach(marker => map.removeLayer(marker));
+            mapMarkers = [];
+            if (pathPolyline) {
+                map.removeLayer(pathPolyline);
+                pathPolyline = null;
+            }
+            
+            if (path.length > 1) {
+                pathPolyline = L.polyline(path, {color: '#00cc00', weight: 8}).addTo(map);
+                map.fitBounds(L.latLngBounds(path).pad(0.1));
+            }
+            
+            if (path[0]) {
+                mapMarkers.push(L.marker(path[0]).addTo(map).bindPopup('Start'));
+            }
+            if (currentPos) {
+                mapMarkers.push(L.marker(currentPos).addTo(map).bindPopup('Current'));
+            }
+            updateResults();
+        }
+
+        function resetAll() {
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            isTracking = false;
+            currentPos = null;
+            path = [];
+            totalDistance = 0;
+            safeUpdateMap();
+            map.setView([20.5937, 78.9629], 5);
+            document.getElementById('gps-btn').disabled = false;
+            document.getElementById('track-btn').disabled = true;
+            document.getElementById('stop-btn').disabled = true;
+            document.getElementById('save-btn').disabled = true;
+            updateStatus('🔄 Reset complete!', 'success');
+        }
+
+        function updateResults() {
+            const rate = getCurrentRate();
+            document.getElementById('distance').textContent = totalDistance.toFixed(2) + ' km';
+            document.getElementById('total').textContent = `₹${Math.round(totalDistance * rate)}`;
+            document.getElementById('save-btn').disabled = totalDistance < 0.01;
+        }
+
+        function updateStatus(msg, type = 'warning') {
+            const el = document.getElementById('status');
+            const icons = {success: 'check-circle', error: 'exclamation-triangle', warning: 'info-circle'};
+            el.innerHTML = `<i class="fas fa-${icons[type] || 'info-circle'}"></i> ${msg}`;
+            el.className = `status ${type}`;
+        }
+
+        // SETTINGS FUNCTIONS
+        function saveRates() {
+            const dayRate = parseFloat(document.getElementById('day-rate').value) || 20;
+            const nightRate = parseFloat(document.getElementById('night-rate').value) || 25;
+            localStorage.setItem(STORAGE.DAY_RATE, dayRate);
+            localStorage.setItem(STORAGE.NIGHT_RATE, nightRate);
+            document.getElementById('settings-status').innerHTML = '<i class="fas fa-check-circle"></i> ✅ Rates saved & active now!';
+            document.getElementById('settings-status').className = 'status success';
+            updateLiveRate();
+            setTimeout(() => {
+                document.getElementById('settings-status').innerHTML = '';
+                document.getElementById('settings-status').className = '';
+            }, 3000);
+        }
+
+        function loadSettings() {
+            document.getElementById('day-rate').value = localStorage.getItem(STORAGE.DAY_RATE) || 20;
+            document.getElementById('night-rate').value = localStorage.getItem(STORAGE.NIGHT_RATE) || 25;
+        }
+
+        // Custom ride functions
+        function initCustomPage() {
+            ['custom-date', 'custom-dist', 'custom-rate'].forEach(id => {
+                document.getElementById(id).addEventListener('input', () => {
+                    const dt = document.getElementById('custom-date').value;
+                    const dist = parseFloat(document.getElementById('custom-dist').value) || 0;
+                    const rate = parseFloat(document.getElementById('custom-rate').value) || 0;
+                    document.getElementById('custom-save-btn').disabled = !dt || dist <= 0 || rate <= 0;
+                });
+            });
+        }
+
+        async function saveCustomRide() {
+            const dt = document.getElementById('custom-date').value;
+            const dist = parseFloat(document.getElementById('custom-dist').value);
+            const rate = parseFloat(document.getElementById('custom-rate').value);
+
+            if (!dt || dist <= 0 || rate <= 0) {
+                document.getElementById('custom-status').innerHTML = '<div class="status error">❌ Fill all fields correctly!</div>';
+                return;
+            }
+
+            const ride = {
+                date: new Date(dt).toISOString(),
+                distance: dist.toFixed(2),
+                rate: rate.toFixed(2),
+                total: (dist * rate).toFixed(2),
+                type: 'Custom'
+            };
+
+            // Save locally + attempt cloud
+            let rides = JSON.parse(localStorage.getItem(STORAGE.RIDES) || '[]');
+            rides.unshift(ride);
+            localStorage.setItem(STORAGE.RIDES, JSON.stringify(rides.slice(0, 100)));
+
+            try {
+                await fetch(GOOGLE_APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: new URLSearchParams(ride)
+                });
+                document.getElementById('custom-status').innerHTML = `<div class="status success">✅ Saved to cloud! ₹${ride.total}</div>`;
+            } catch (e) {
+                document.getElementById('custom-status').innerHTML = `<div class="status warning">💾 Saved locally: ₹${ride.total}</div>`;
+            }
+            
+            document.getElementById('custom-save-btn').disabled = true;
+        }
+
+        async function saveRegularRide() {
+            if (totalDistance < 0.01) {
+                updateStatus('No distance to save!', 'error');
+                return;
+            }
+
+            const ride = {
+                date: new Date().toISOString(),
+                distance: totalDistance.toFixed(2),
+                rate: getCurrentRate(),
+                total: (totalDistance * getCurrentRate()).toFixed(2),
+                type: 'Live GPS'
+            };
+
+            // Save locally
+            let rides = JSON.parse(localStorage.getItem(STORAGE.RIDES) || '[]');
+            rides.unshift(ride);
+            localStorage.setItem(STORAGE.RIDES, JSON.stringify(rides.slice(0, 100)));
+
+            // Try cloud save
+            try {
+                await fetch(GOOGLE_APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: new URLSearchParams(ride)
+                });
+                updateStatus('✅ Saved to cloud & local!', 'success');
+            } catch (e) {
+                updateStatus('💾 Saved locally (cloud offline)', 'warning');
+            }
+        }
+
+        async function saveAndReset() {
+            await saveRegularRide();
+            resetAll();
+        }
+
+        function showPage(id, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+    </script>
+</body>
+</html>
